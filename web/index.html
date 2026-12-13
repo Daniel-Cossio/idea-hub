@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#6366f1">
   <meta name="description" content="IdeaHub — Sistema Híbrido de Gestión de Ideas con Telegram y Web Kanban">
   <title>IdeaHub — Tablero Kanban</title>
-  <link rel="stylesheet" href="/style.css?v=2">
+  <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
 
@@ -51,6 +51,10 @@
             </div>
           </div>
         </div>
+
+        <button id="btn-refresh" class="btn-refresh" title="Refrescar desde el vault" aria-label="Refrescar ideas">
+          <span class="refresh-icon" id="refresh-icon">↻</span> <span class="btn-text" id="btn-refresh-text">Refrescar</span>
+        </button>
 
         <div class="search-wrapper">
           <span class="search-icon">🔍</span>
@@ -254,6 +258,6 @@
   <!-- Toast Notificaciones -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="/app.js?v=2"></script>
+  <script src="/app.js?v=3"></script>
 </body>
 </html>

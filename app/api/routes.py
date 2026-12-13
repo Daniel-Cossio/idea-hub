@@ -73,6 +73,20 @@ async def list_ideas(
     return [i.model_dump() for i in ideas]
 
 
+@router.post("/ideas/refresh")
+async def refresh_ideas(request: Request) -> dict:
+    """
+    Reconstruye el índice SQLite desde el vault en disco.
+    Permite que el tablero refleje edits externos de SPEC.md sin reiniciar uvicorn.
+    """
+    if not await _check_auth(request):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    service = request.app.state.idea_service
+    service.index.rebuild_index_from_vault(service.vault_dir)
+    return {"status": "ok", "ideas_count": len(service.index.list_ideas())}
+
+
 @router.post("/ideas", status_code=201)
 async def create_idea(request: Request) -> dict:
     """Genera el siguiente ID correlativo (001, 002...), escribe SPEC.md e indexa."""

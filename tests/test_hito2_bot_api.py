@@ -143,6 +143,80 @@ class TestRoutes:
         assert data["ok"] is True
         assert "token" in data
 
+    def test_refresh_requires_auth(self, tmp_path):
+        """POST /api/ideas/refresh devuelve 401 sin credenciales."""
+        from fastapi import FastAPI
+        from fastapi.testclient import TestClient
+        from app.services.idea_service import IdeaService
+
+        app = FastAPI()
+        service = IdeaService(
+            data_dir=str(tmp_path / "data"),
+            sqlite_path=str(tmp_path / "data" / "index.sqlite"),
+        )
+        app.state.idea_service = service
+        app.state.settings = Settings(api_token="secret-token", disable_bot_polling=True)
+        app.include_router(api_router)
+        client = TestClient(app)
+
+        response = client.post("/api/ideas/refresh")
+        assert response.status_code == 401
+
+    def test_refresh_with_auth_reindexes_vault_change(self, tmp_path):
+        """Con auth devuelve 200 y detecta un edit directo en SPEC.md en disco."""
+        from fastapi import FastAPI
+        from fastapi.testclient import TestClient
+        from app.services.idea_service import IdeaService
+
+        app = FastAPI()
+        service = IdeaService(
+            data_dir=str(tmp_path / "data"),
+            sqlite_path=str(tmp_path / "data" / "index.sqlite"),
+        )
+        app.state.idea_service = service
+        app.state.settings = Settings(api_token="secret-token", disable_bot_polling=True)
+        app.include_router(api_router)
+        client = TestClient(app)
+
+        auth_headers = {"Authorization": "Bearer secret-token"}
+
+        # Idea creada vía API (escribe SPEC.md en el vault)
+        created = client.post(
+            "/api/ideas",
+            json={"raw_input": "Original", "source_type": "text"},
+            headers=auth_headers,
+        )
+        assert created.status_code == 201
+
+        # Edit externo del SPEC.md en disco (simula un agente o herramienta externa)
+        spec_path = service.vault_dir / "001" / "SPEC.md"
+        spec_path.write_text(
+            "---\n"
+            "id: 001\n"
+            "slug: 001-externa\n"
+            "title: Editada por agente externo\n"
+            "status: refining\n"
+            "priority: high\n"
+            "tags: [external]\n"
+            "target_stack: []\n"
+            "created_at: 2026-01-01T00:00:00+00:00\n"
+            "updated_at: 2026-01-02T00:00:00+00:00\n"
+            "---\n\nSpec externa\n",
+            encoding="utf-8",
+        )
+
+        response = client.post(
+            "/api/ideas/refresh",
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "ok"
+        assert data["ideas_count"] == 1
+
+        ideas = client.get("/api/ideas", headers=auth_headers)
+        assert ideas.json()[0]["title"] == "Editada por agente externo"
+
 
 # ============================================================
 # Tests del Bot

@@ -108,6 +108,71 @@
     }
   }
 
+  // --- Refresco del índice desde el vault (manual + automático) ---
+  const btnRefresh = document.getElementById("btn-refresh");
+  const refreshIcon = document.getElementById("refresh-icon");
+  const refreshText = document.getElementById("btn-refresh-text");
+  const AUTO_REFRESH_MS = 30000;
+
+  // Indicador de "hay edición en curso" en la Vista Dual
+  let specDirty = false;
+  if (specEditor) {
+    specEditor.addEventListener("input", () => { specDirty = true; });
+  }
+
+  function isBoardBusy() {
+    if (dualView && !dualView.classList.contains("hidden")) return true;
+    if (specDirty && currentIdeaId) return true;
+    if (newIdeaModal && !newIdeaModal.classList.contains("hidden")) return true;
+    if (document.activeElement === searchInput) return true;
+    return false;
+  }
+
+  function setRefreshBusy(busy) {
+    if (!btnRefresh) return;
+    btnRefresh.disabled = busy;
+    btnRefresh.classList.toggle("is-refreshing", busy);
+    if (refreshText) refreshText.textContent = busy ? "Actualizando..." : "Refrescar";
+  }
+
+  /**
+   * Reconstruye el índice desde el vault y recarga el tablero.
+   * @param {boolean} silent Si es true, no muestra toast ni toca el botón.
+   */
+  async function refreshBoard({ silent = false } = {}) {
+    if (!token) return null;
+    if (!silent) setRefreshBusy(true);
+
+    try {
+      const data = await api("/ideas/refresh", { method: "POST" });
+      if (silent && isBoardBusy()) return data;
+      await loadIdeas();
+      if (!silent) {
+        const count = data && data.ideas_count;
+        showToast(count !== undefined ? `✓ Tablero actualizado (${count} ideas)` : "✓ Tablero actualizado");
+      }
+      return data;
+    } catch (err) {
+      console.error("Error al refrescar el tablero:", err);
+      if (!silent) showToast("Error al refrescar el tablero");
+      return null;
+    } finally {
+      if (!silent) setRefreshBusy(false);
+    }
+  }
+
+  if (btnRefresh) {
+    btnRefresh.addEventListener("click", () => refreshBoard());
+  }
+
+  // Refresco automático cada 30 s: solo pestaña visible, autenticado y tablero libre
+  setInterval(() => {
+    if (document.visibilityState !== "visible") return;
+    if (!token) return;
+    if (isBoardBusy()) return;
+    refreshBoard({ silent: true });
+  }, AUTO_REFRESH_MS);
+
   // --- Render Kanban ---
   function renderBoard() {
     for (const col of COLUMNS) {
@@ -331,6 +396,7 @@
 
     // Editor
     specEditor.value = idea.spec_body || "";
+    specDirty = false;
     if (saveIndicator) saveIndicator.textContent = "Sincronizado";
 
     // App URL & Banner
@@ -382,6 +448,7 @@
   function closeDualView() {
     dualView.classList.add("hidden");
     currentIdeaId = null;
+    specDirty = false;
   }
 
   document.getElementById("btn-close-dual").addEventListener("click", closeDualView);

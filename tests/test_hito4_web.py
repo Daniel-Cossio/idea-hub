@@ -451,6 +451,27 @@ COLUMNS = ["inbox", "refining", "agent_ready", "in_progress", "done", "archived"
 # Tests de Archivos Web
 # ============================================================
 class TestWebAssets:
+    @pytest.fixture
+    def app(self, tmp_path):
+        """App FastAPI con servicio de ideas en directorio temporal."""
+        from fastapi import FastAPI
+        from app.services.idea_service import IdeaService
+
+        app = FastAPI()
+        service = IdeaService(
+            data_dir=str(tmp_path / "data"),
+            sqlite_path=str(tmp_path / "data" / "index.sqlite"),
+        )
+        app.state.idea_service = service
+        app.state.settings = type('Settings', (), {
+            'api_token': '', 'web_password': '', 'api_host': '0.0.0.0',
+            'api_port': 8090, 'ai_base_url': 'https://api.groq.com/openai/v1',
+            'ai_api_key': 'test-key', 'telegram_bot_token': '',
+            'telegram_allowed_user_id': '', 'disable_bot_polling': False,
+        })()
+        app.include_router(api_router)
+        return app
+
     def test_web_directory_exists(self):
         """El directorio web/ existe."""
         web_dir = Path(__file__).parent.parent / "web"
@@ -472,3 +493,78 @@ class TestWebAssets:
         """El archivo style.css existe en web/."""
         css_path = Path(__file__).parent.parent / "web" / "style.css"
         assert css_path.exists()
+
+    def test_index_html_has_refresh_button(self):
+        """El HTML servido en / contiene el botón de Refrescar."""
+        from fastapi import FastAPI
+        from fastapi.testclient import TestClient
+        from fastapi.staticfiles import StaticFiles
+        from app.services.idea_service import IdeaService
+
+        web_dir = Path(__file__).parent.parent / "web"
+        app = FastAPI()
+        app.state.idea_service = IdeaService(
+            data_dir=str(web_dir / "_data"),
+            sqlite_path=str(web_dir / "_data" / "index.sqlite"),
+        )
+        app.state.settings = type('Settings', (), {
+            'api_token': '', 'web_password': '', 'api_host': '0.0.0.0',
+            'api_port': 8090, 'ai_base_url': 'https://api.groq.com/openai/v1',
+            'ai_api_key': 'test-key', 'telegram_bot_token': '',
+            'telegram_allowed_user_id': '', 'disable_bot_polling': False,
+        })()
+        app.include_router(api_router)
+        app.mount("/", StaticFiles(directory=str(web_dir), html=True), name="web")
+
+        client = TestClient(app)
+        response = client.get("/")
+        assert response.status_code == 200
+        assert 'id="btn-refresh"' in response.text
+        assert "Refrescar" in response.text
+
+    def test_refresh_endpoint_reindexes_external_edit(self, app):
+        """POST /api/ideas/refresh detecta cambios hechos en un SPEC.md en disco."""
+        from fastapi.testclient import TestClient
+        client = TestClient(app)
+        client.post("/api/ideas", json={"raw_input": "Original", "source_type": "text"})
+
+        spec_path = app.state.idea_service.vault_dir / "001" / "SPEC.md"
+        spec_path.write_text(
+            "---\n"
+            "id: 001\n"
+            "slug: 001-externa\n"
+            "title: Editada por agente externo\n"
+            "status: agent_ready\n"
+            "priority: critical\n"
+            "tags: [external]\n"
+            "target_stack: []\n"
+            "created_at: 2026-01-01T00:00:00+00:00\n"
+            "updated_at: 2026-01-02T00:00:00+00:00\n"
+            "---\n\nSpec externa\n",
+            encoding="utf-8",
+        )
+
+        response = client.post("/api/ideas/refresh")
+        assert response.status_code == 200
+        data = response.json()
+        assert data == {"status": "ok", "ideas_count": 1}
+
+        ideas = client.get("/api/ideas")
+        assert ideas.json()[0]["title"] == "Editada por agente externo"
+        assert ideas.json()[0]["status"] == "agent_ready"
+
+    def test_refresh_returns_zero_when_vault_empty(self, app):
+        """El refresco sobre un vault vacío devuelve ideas_count 0."""
+        from fastapi.testclient import TestClient
+        client = TestClient(app)
+        response = client.post("/api/ideas/refresh")
+        assert response.status_code == 200
+        assert response.json() == {"status": "ok", "ideas_count": 0}
+
+    def test_refresh_requires_auth(self, app):
+        """POST /api/ideas/refresh devuelve 401 sin credenciales."""
+        from fastapi.testclient import TestClient
+        client = TestClient(app)
+        app.state.settings.api_token = "secret-token"
+        response = client.post("/api/ideas/refresh")
+        assert response.status_code == 401

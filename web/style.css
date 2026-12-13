@@ -342,6 +342,62 @@ button, input, select, textarea {
   line-height: 1;
 }
 
+/* Botón de Refresco (recarga del índice desde el vault) */
+.btn-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  padding: 0.5rem 0.8rem;
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.btn-refresh:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.btn-refresh:focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-subtle);
+}
+
+.btn-refresh:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.refresh-icon {
+  display: inline-block;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.btn-refresh.is-refreshing .refresh-icon {
+  animation: spin-refresh 0.9s linear infinite;
+}
+
+@keyframes spin-refresh {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-refresh.is-refreshing .refresh-icon {
+    animation-duration: 2.4s;
+  }
+}
+
 .btn-logout {
   background: transparent;
   border: 1px solid var(--border);
@@ -1199,6 +1255,17 @@ button, input, select, textarea {
     flex-shrink: 0;
     padding: 0.5rem 0.85rem;
     font-size: 0.85rem;
+  }
+
+  .btn-refresh {
+    flex-shrink: 0;
+    padding: 0.5rem 0.7rem;
+    font-size: 0.85rem;
+    min-height: 38px;
+  }
+
+  .btn-refresh .btn-text {
+    display: none;
   }
 
   /* Barra de Píldoras Visible en Móvil */
