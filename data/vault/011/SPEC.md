@@ -2,7 +2,7 @@
   id: 011
   slug: 011-aplicar-dcss-ui-monochrome-ideahub
   title: Aplicar dcss-ui (estilo Monochrome) al panel IdeaHub
-  status: inbox
+  status: done
   priority: medium
   tags:
     - ui
@@ -18,7 +18,7 @@
   repo_path: /home/ubuntu/Documentos/git/idea-hub
   app_url: 
   created_at: 2026-12-13T03:40:00+00:00
-  updated_at: 2026-12-13T03:40:00+00:00
+  updated_at: 2026-12-14T04:00:00+00:00
   telegram_root_msg_id: None
 ---
 

@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-accent="monochrome" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#6366f1">
+  <meta name="theme-color" content="#0a0a0a">
   <meta name="description" content="IdeaHub — Sistema Híbrido de Gestión de Ideas con Telegram y Web Kanban">
   <title>IdeaHub — Tablero Kanban</title>
-  <link rel="stylesheet" href="/style.css?v=3">
+  <link rel="stylesheet" href="/vendor/dcss.min.css">
+  <link rel="stylesheet" href="/style.css?v=4">
 </head>
 <body>
 
@@ -40,6 +41,10 @@
       </button>
 
       <div class="header-controls">
+        <button id="theme-toggle" class="theme-toggle" title="Cambiar tema" aria-label="Cambiar tema claro/oscuro">
+          <span class="theme-icon">◑</span>
+        </button>
+
         <div class="apps-dropdown-wrapper" id="apps-dropdown-wrapper">
           <button id="btn-apps-menu" class="btn-apps" title="Aplicaciones y Paneles de Ideas" aria-label="Aplicaciones desplegadas">
             <span class="btn-icon">🚀</span> <span class="btn-text">Apps</span> <span class="apps-count-badge" id="apps-count-badge">0</span>
@@ -258,6 +263,7 @@
   <!-- Toast Notificaciones -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="/app.js?v=3"></script>
+  <script src="/vendor/dcss.min.js"></script>
+  <script src="/app.js?v=4"></script>
 </body>
 </html>

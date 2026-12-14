@@ -9,6 +9,37 @@
   let currentIdeaId = null;
   let token = sessionStorage.getItem("ideahub_token") || "";
 
+  // --- Tema (dark/light persistido en localStorage) ---
+  const themeToggle = document.getElementById("theme-toggle");
+  const THEME_KEY = "ideahub_theme";
+  
+  function initTheme() {
+    const savedTheme = localStorage.getItem(THEME_KEY) || "dark";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    updateThemeIcon(savedTheme);
+  }
+  
+  function updateThemeIcon(theme) {
+    if (!themeToggle) return;
+    const icon = themeToggle.querySelector(".theme-icon");
+    if (icon) {
+      icon.textContent = theme === "dark" ? "◐" : "◑";
+    }
+  }
+  
+  function toggleTheme() {
+    const currentTheme = document.documentElement.getAttribute("data-theme") || "dark";
+    const newTheme = currentTheme === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", newTheme);
+    localStorage.setItem(THEME_KEY, newTheme);
+    updateThemeIcon(newTheme);
+  }
+  
+  if (themeToggle) {
+    initTheme();
+    themeToggle.addEventListener("click", toggleTheme);
+  }
+
   // --- Columnas Kanban ---
   const COLUMNS = ["inbox", "refining", "agent_ready", "in_progress", "done", "archived"];
   const ICONS = {
